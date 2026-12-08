@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Passkey Lab — WebAuthn in the browser, no server</title>
+<meta name="description" content="Register a passkey, authenticate with it, and verify the signature locally with WebCrypto. Includes a virtual authenticator simulator. No server, no backend.">
+<link rel="stylesheet" href="styles.css?v=1">
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>🔑 Passkey Lab</h1>
+    <p class="subtitle" data-i18n="subtitle">Register a passkey, authenticate with it, and verify the signature locally — no server, no backend.</p>
+    <button id="lang-btn" class="btn ghost">日本語</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="card">
+    <h2 data-i18n="support">Browser support</h2>
+    <table class="kv">
+      <tbody id="support-rows"></tbody>
+    </table>
+    <p class="hint">WebAuthn needs a secure context (https or localhost). This page is served over https on GitHub Pages, so real ceremonies work. The built-in virtual authenticator works anywhere.</p>
+  </section>
+
+  <section class="card">
+    <h2 data-i18n="register">1 · Register a passkey</h2>
+    <div class="form-row">
+      <label>
+        <span data-i18n="username">Username</span>
+        <input id="username" type="text" value="demo-user" autocomplete="off">
+      </label>
+      <label>
+        <span data-i18n="displayName">Display name</span>
+        <input id="display-name" type="text" value="Demo User" autocomplete="off">
+      </label>
+      <label>
+        <span data-i18n="algorithm">Algorithm</span>
+        <select id="algorithm">
+          <option value="-7" selected>ES256 (ECDSA P-256)</option>
+          <option value="-257">RS256 (RSA-2048)</option>
+          <option value="-8">EdDSA (Ed25519)</option>
+        </select>
+      </label>
+    </div>
+    <label class="check">
+      <input id="use-virtual" type="checkbox">
+      <span data-i18n="useVirtual">Use virtual authenticator (simulator)</span>
+    </label>
+    <p class="hint" data-i18n="useVirtualHint">Runs the ceremony in-page with a WebCrypto key pair. Use this when no platform authenticator is available.</p>
+    <button id="register-btn" class="btn primary" data-i18n="registerBtn">Register passkey</button>
+  </section>
+
+  <section class="card">
+    <h2 data-i18n="authenticate">2 · Authenticate</h2>
+    <p class="hint" data-i18n="authSelectHint">Pick a credential, then authenticate. The signature is verified here with WebCrypto.</p>
+    <div class="form-row">
+      <select id="auth-select" aria-label="Credential"></select>
+      <button id="auth-btn" class="btn primary" data-i18n="authBtn">Authenticate</button>
+    </div>
+    <div id="result" class="result" hidden></div>
+  </section>
+
+  <section class="card">
+    <h2 data-i18n="credentials">Registered credentials</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th data-i18n="username">Username</th>
+            <th data-i18n="credId">Credential ID</th>
+            <th data-i18n="alg">Algorithm</th>
+            <th data-i18n="counter">Counter</th>
+            <th data-i18n="source">Source</th>
+            <th data-i18n="created">Created</th>
+            <th data-i18n="actions">Actions</th>
+          </tr>
+        </thead>
+        <tbody id="cred-rows"></tbody>
+      </table>
+    </div>
+    <button id="export-btn" class="btn" data-i18n="export">Export JSON</button>
+  </section>
+
+  <section class="card">
+    <h2><span data-i18n="log">Event log</span>
+      <button id="clear-log-btn" class="btn small ghost" data-i18n="clearLog">Clear log</button>
+    </h2>
+    <div id="log" class="log" aria-live="polite"></div>
+  </section>
+
+  <section class="card note">
+    <h2>How it works</h2>
+    <ol>
+      <li><strong>Register</strong> — the browser asks your authenticator (platform biometrics, security key, or the built-in virtual one) to create a key pair. The private key never leaves the authenticator; only the public key, credential ID and AAGUID are stored here (localStorage).</li>
+      <li><strong>Authenticate</strong> — the page issues a fresh random challenge. The authenticator signs <code>authenticatorData || SHA-256(clientDataJSON)</code> with the private key.</li>
+      <li><strong>Verify</strong> — this page checks the challenge, origin, rpIdHash, User Present flag and the signature itself, using WebCrypto and the stored public key. No server is involved at any step.</li>
+    </ol>
+    <p><strong>What's new:</strong> most WebAuthn demos stop at "it worked" and hand verification to a server. Passkey Lab closes the loop in the browser: it parses the raw <code>authenticatorData</code> and <code>attestationObject</code> with a hand-written CBOR decoder, converts the COSE public key to JWK, and verifies the ECDSA/RSA/EdDSA signature with WebCrypto — plus a virtual authenticator so the full ceremony is demoable on any machine.</p>
+    <p class="hint">This is a lab, not production auth: verification happens client-side, so it proves the cryptography, not the identity of a remote user. Virtual-authenticator private keys live in memory only and vanish on reload.</p>
+  </section>
+</main>
+
+<footer class="wrap">
+  <p>Passkey Lab — MIT License · <a href="https://github.com/shunichi19990314-oss/passkey-lab">Source on GitHub</a></p>
+</footer>
+
+<script src="webauthn.js?v=1"></script>
+<script src="app.js?v=1"></script>
+</body>
+</html>
